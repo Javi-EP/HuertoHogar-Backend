@@ -18,25 +18,7 @@ public class OpenApiConfig {
         Info info = new Info()
                 .title("HuertoHogar API")
                 .version("1.0.0")
-                .description("""
-                        API REST del catálogo de productos: categorías, productos y búsqueda.
-
-                        **Autenticación (JWT):**
-                        1. Obtén un token con `POST /api/auth/login` (o `POST /api/auth/registro`).
-                        2. Presiona **Authorize** y pega el valor de `token` (sin escribir "Bearer").
-                        3. Las rutas con candado envían el header `Authorization: Bearer <token>`.
-
-                        La lectura del catálogo (GET) es pública. Crear, editar y eliminar productos
-                        o categorías requiere el rol **ROLE_ADMIN**.
-                        """);
-
-        SecurityScheme esquemaBearer = new SecurityScheme()
-                .name(BEARER_AUTH)
-                .type(SecurityScheme.Type.HTTP)
-                .scheme("bearer")
-                .bearerFormat("JWT")
-                .in(SecurityScheme.In.HEADER)
-                .description("Token JWT obtenido en /api/auth/login");
+                .description("API REST del catálogo y las órdenes de compra de HuertoHogar.");
 
         return new OpenAPI()
                 .info(info)

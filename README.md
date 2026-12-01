@@ -1,37 +1,26 @@
 # HuertoHogar — Backend
 
-API REST del catálogo de productos construida con **Spring Boot 4.2.0** y **Java 21**.
+API REST del catálogo y pedidos construida con **Spring Boot 4.2.0** y **Java 21**.
 
 ## Requisitos
 
 - JDK 21 (variable `JAVA_HOME` configurada).
-- MySQL 8 con una base de datos llamada `huertohogar` (la URL incluye `createDatabaseIfNotExist=true`).
-- Node 24 y Chrome solo si se ejecutan las pruebas del frontend.
+- No requiere MySQL ni Docker: usa H2 en modo archivo automáticamente.
 
 ## Configuración
 
-Los valores de conexión se leen de variables de entorno, con valores por defecto para desarrollo local:
+La base se guarda en `./data/huertohogar` y conserva los datos entre ejecuciones.
+El sembrado inicial se controla con `HUERTOHOGAR_SEED`, que por defecto es `true`.
 
-| Variable | Valor por defecto |
-| --- | --- |
-| `DB_URL` | `jdbc:mysql://localhost:3306/huertohogar?createDatabaseIfNotExist=true&...` |
-| `DB_USERNAME` | `root` |
-| `DB_PASSWORD` | `root` |
-| `HUERTOHOGAR_SEED` | `true` (carga los datos iniciales si la tabla está vacía) |
-| `JWT_SECRET` | clave de desarrollo en Base64 (mínimo 256 bits; **cambiar en producción**) |
-| `JWT_EXPIRATION_MS` | `3600000` (el token dura 1 hora) |
-| `ADMIN_EMAIL` | `admin@huertohogar.cl` |
-| `ADMIN_PASSWORD` | `Admin123!` |
-
-Ejemplo:
+Para iniciar:
 
 ```powershell
-$env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "tu_password"
 .\mvnw.cmd spring-boot:run
 ```
 
 Hibernate crea/actualiza las tablas con `spring.jpa.hibernate.ddl-auto=update`.
+La consola H2 está disponible en <http://localhost:8080/h2-console>.
+Use la URL JDBC `jdbc:h2:file:./data/huertohogar;MODE=MySQL;AUTO_SERVER=TRUE`, usuario `sa` y contraseña vacía.
 
 ## Endpoints
 
