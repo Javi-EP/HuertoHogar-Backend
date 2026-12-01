@@ -24,12 +24,14 @@ public class ProductoService {
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
 
-    public List<ProductoResponse> listar(Long categoriaId, String nombre, Boolean activo) {
+    public List<ProductoResponse> listar(Long categoriaId, String nombre, Boolean activo, boolean esAdmin) {
         Specification<Producto> filtros = (root, query, builder) -> builder.conjunction();
 
-        if (activo != null) {
-            filtros = filtros.and((root, query, builder) ->
-                    builder.equal(root.get("activo"), activo));
+        boolean soloActivos = !esAdmin || Boolean.TRUE.equals(activo);
+        if (soloActivos) {
+            filtros = filtros.and((root, query, builder) -> builder.isTrue(root.get("activo")));
+        } else if (Boolean.FALSE.equals(activo)) {
+            filtros = filtros.and((root, query, builder) -> builder.isFalse(root.get("activo")));
         }
         if (categoriaId != null) {
             filtros = filtros.and((root, query, builder) ->

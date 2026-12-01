@@ -37,6 +37,10 @@ public class Pedido {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL,
             orphanRemoval = true)
     private List<DetallePedido> detalles = new ArrayList<>();

@@ -6,12 +6,17 @@ import duoc.huertohogar.backend.dto.DetallePedidoResponse;
 import duoc.huertohogar.backend.model.DetallePedido;
 import duoc.huertohogar.backend.model.Pedido;
 import duoc.huertohogar.backend.model.Producto;
+import duoc.huertohogar.backend.model.Usuario;
 import duoc.huertohogar.backend.repository.PedidoRepository;
 import duoc.huertohogar.backend.repository.ProductoRepository;
+import duoc.huertohogar.backend.repository.UsuarioRepository;
 import duoc.huertohogar.backend.exception.BusinessException;
 import duoc.huertohogar.backend.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,46 +33,75 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ProductoRepository productoRepository;
+    private final UsuarioRepository usuarioRepository;
 
     @Transactional
-    public PedidoResponse crear(PedidoRequest solicitud) {
+    public PedidoResponse crear(PedidoRequest solicitud, Authentication autenticacion) {
+        Usuario usuario = obtenerUsuarioAutenticado(autenticacion);
         Pedido pedido = new Pedido();
+        pedido.setUsuario(usuario);
         aplicarDetalles(pedido, cantidadesSolicitadas(solicitud), Map.of());
         return convertir(pedidoRepository.save(pedido));
     }
 
     @Transactional
-    public PedidoResponse actualizar(Long id, PedidoRequest solicitud) {
+    public PedidoResponse actualizar(Long id, PedidoRequest solicitud, Authentication autenticacion) {
         Pedido pedido = buscarPedidoDetallado(id);
+        validarAcceso(pedido, autenticacion);
         Map<Long, Integer> cantidadesAnteriores = cantidadesActuales(pedido);
         aplicarDetalles(pedido, cantidadesSolicitadas(solicitud), cantidadesAnteriores);
         return convertir(pedidoRepository.save(pedido));
     }
 
     @Transactional(readOnly = true)
-    public List<PedidoResponse> listar() {
-        return pedidoRepository.findAllByOrderByFechaCreacionDesc()
-                .stream()
-                .map(this::convertir)
-                .toList();
+    public List<PedidoResponse> listar(Authentication autenticacion) {
+        List<Pedido> pedidos = esAdmin(autenticacion)
+                ? pedidoRepository.findAllByOrderByFechaCreacionDesc()
+                : pedidoRepository.findAllByUsuarioEmailOrderByFechaCreacionDesc(autenticacion.getName());
+        return pedidos.stream().map(this::convertir).toList();
     }
 
     @Transactional(readOnly = true)
-    public PedidoResponse obtener(Long id) {
-
-        return convertir(buscarPedidoDetallado(id));
+    public PedidoResponse obtener(Long id, Authentication autenticacion) {
+        Pedido pedido = buscarPedidoDetallado(id);
+        validarAcceso(pedido, autenticacion);
+        return convertir(pedido);
     }
 
     @Transactional
-    public void eliminar(Long id) {
-
+    public void eliminar(Long id, Authentication autenticacion) {
         Pedido pedido = buscarPedidoDetallado(id);
+        validarAcceso(pedido, autenticacion);
         Map<Long, Integer> cantidadesAnteriores = cantidadesActuales(pedido);
         Map<Long, Producto> productos = obtenerProductosBloqueados(cantidadesAnteriores.keySet());
         cantidadesAnteriores.forEach((productoId, cantidad) ->
                 productos.get(productoId).setStock(productos.get(productoId).getStock() + cantidad));
 
         pedidoRepository.delete(pedido);
+    }
+
+    private Usuario obtenerUsuarioAutenticado(Authentication autenticacion) {
+        if (autenticacion == null || autenticacion.getName() == null) {
+            throw new AccessDeniedException("Debes iniciar sesión para realizar esta acción");
+        }
+        return usuarioRepository.findByEmailIgnoreCase(autenticacion.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + autenticacion.getName()));
+    }
+
+    private boolean esAdmin(Authentication autenticacion) {
+        return autenticacion != null && autenticacion.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
+    }
+
+    private void validarAcceso(Pedido pedido, Authentication autenticacion) {
+        if (esAdmin(autenticacion)) {
+            return;
+        }
+        String email = autenticacion != null ? autenticacion.getName() : null;
+        if (pedido.getUsuario() == null || email == null || !pedido.getUsuario().getEmail().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("No tienes permisos para acceder a este pedido");
+        }
     }
 
     private void aplicarDetalles(Pedido pedido, Map<Long, Integer> cantidadesSolicitadas,
@@ -175,6 +209,8 @@ public class PedidoService {
                 pedido.getFechaCreacion(),
                 pedido.getEstado(),
                 pedido.getTotal(),
+                pedido.getUsuario() != null ? pedido.getUsuario().getId() : null,
+                pedido.getUsuario() != null ? pedido.getUsuario().getEmail() : null,
                 detalles
         );
     }

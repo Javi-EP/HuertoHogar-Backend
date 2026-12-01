@@ -5,6 +5,7 @@ import duoc.huertohogar.backend.dto.ProductoRequest;
 import duoc.huertohogar.backend.dto.ProductoResponse;
 import duoc.huertohogar.backend.service.ProductoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -43,8 +44,11 @@ public class ProductoController {
     public ResponseEntity<List<ProductoResponse>> listar(
             @RequestParam(required = false) Long categoriaId,
             @RequestParam(required = false) String nombre,
-            @RequestParam(required = false, defaultValue = "true") Boolean activo) {
-        return ResponseEntity.ok(productoService.listar(categoriaId, nombre, activo));
+            @RequestParam(required = false, defaultValue = "true") Boolean activo,
+            @Parameter(hidden = true) org.springframework.security.core.Authentication autenticacion) {
+        boolean esAdmin = autenticacion != null && autenticacion.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return ResponseEntity.ok(productoService.listar(categoriaId, nombre, activo, esAdmin));
     }
 
     @GetMapping("/{id}")

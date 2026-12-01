@@ -20,6 +20,13 @@ public class OpenApiConfig {
                 .version("1.0.0")
                 .description("API REST del catálogo y las órdenes de compra de HuertoHogar.");
 
+        SecurityScheme esquemaBearer = new SecurityScheme()
+                .name(BEARER_AUTH)
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")
+                .description("Pega el token JWT obtenido en /api/auth/login.");
+
         return new OpenAPI()
                 .info(info)
                 .components(new Components().addSecuritySchemes(BEARER_AUTH, esquemaBearer));

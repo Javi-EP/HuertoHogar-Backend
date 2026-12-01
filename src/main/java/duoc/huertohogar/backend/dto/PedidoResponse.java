@@ -9,6 +9,8 @@ public record PedidoResponse(
         LocalDateTime fechaCreacion,
         String estado,
         BigDecimal total,
+        Long usuarioId,
+        String usuarioEmail,
         List<DetallePedidoResponse> detalles
 ) {
 }

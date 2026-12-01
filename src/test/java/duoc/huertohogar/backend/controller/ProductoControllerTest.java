@@ -11,7 +11,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,6 +25,7 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -55,7 +55,7 @@ class ProductoControllerTest {
         producto.setId(1L);
         producto.setNombre("Manzanas Fuji");
         producto.setPrecio(new BigDecimal("1500"));
-        when(productoService.listar(nullable(Long.class), nullable(String.class), anyBoolean()))
+        when(productoService.listar(nullable(Long.class), nullable(String.class), anyBoolean(), anyBoolean()))
                 .thenReturn(List.of(producto));
 
         mockMvc.perform(get("/api/productos"))
@@ -74,7 +74,6 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
     void crearConDatosInvalidosDevuelve400() throws Exception {
         String cuerpo = """
                 {
@@ -87,6 +86,7 @@ class ProductoControllerTest {
                 """;
 
         mockMvc.perform(post("/api/productos")
+                        .with(user("admin").roles("ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo))
                 .andExpect(status().isBadRequest())
@@ -94,12 +94,11 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
     void eliminarInexistenteDevuelve404() throws Exception {
         doThrow(new ResourceNotFoundException("Producto no encontrado con id 99"))
                 .when(productoService).eliminar(99L);
 
-        mockMvc.perform(delete("/api/productos/99"))
+        mockMvc.perform(delete("/api/productos/99").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isNotFound());
     }
 
@@ -115,9 +114,9 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER")
     void crearConRolUserDevuelve403() throws Exception {
         mockMvc.perform(post("/api/productos")
+                        .with(user("cliente").roles("USER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden())
@@ -127,9 +126,8 @@ class ProductoControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER")
     void eliminarConRolUserDevuelve403() throws Exception {
-        mockMvc.perform(delete("/api/productos/1"))
+        mockMvc.perform(delete("/api/productos/1").with(user("cliente").roles("USER")))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(productoService);
