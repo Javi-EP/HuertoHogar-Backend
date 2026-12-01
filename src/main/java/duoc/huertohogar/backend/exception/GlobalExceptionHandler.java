@@ -4,6 +4,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,6 +29,26 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> manejarReglaNegocio(BusinessException ex,
                                                         HttpServletRequest request) {
         return construir(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> manejarNoAutenticado(AuthenticationException ex,
+                                                         HttpServletRequest request) {
+        String mensaje;
+        if (ex instanceof BadCredentialsException) {
+            mensaje = "Email o contraseña incorrectos";
+        } else if (ex instanceof DisabledException) {
+            mensaje = "La cuenta de usuario está deshabilitada";
+        } else {
+            mensaje = "Debes iniciar sesión con un token válido para acceder a este recurso";
+        }
+        return construir(HttpStatus.UNAUTHORIZED, mensaje, request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> manejarAccesoDenegado(AccessDeniedException ex,
+                                                          HttpServletRequest request) {
+        return construir(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción", request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

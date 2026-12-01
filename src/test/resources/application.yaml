@@ -11,3 +11,10 @@ spring:
 huertohogar:
   datos-iniciales:
     activos: false
+  jwt:
+    secret: VGVzdC1IdWVydG9Ib2dhci1DbGF2ZS1KV1QtUGFyYS1QcnVlYmFzLVVuaXRhcmlhcy0yMDI2IQ==
+    expiracion-ms: 3600000
+  admin:
+    email: admin@huertohogar.cl
+    password: Admin123!
+    nombre: Administrador HuertoHogar

@@ -1,11 +1,13 @@
 package duoc.huertohogar.backend.controller;
 
+import duoc.huertohogar.backend.config.OpenApiConfig;
 import duoc.huertohogar.backend.dto.CategoriaRequest;
 import duoc.huertohogar.backend.dto.CategoriaResponse;
 import duoc.huertohogar.backend.service.CategoriaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,21 +50,27 @@ public class CategoriaController {
     }
 
     @PostMapping
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Crear una categoría", description = "Registra una categoría nueva")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Categoría creada"),
-            @ApiResponse(responseCode = "400", description = "Datos inválidos o categoría repetida")
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o categoría repetida"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<CategoriaResponse> crear(@Valid @RequestBody CategoriaRequest solicitud) {
         return ResponseEntity.status(HttpStatus.CREATED).body(categoriaService.crear(solicitud));
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Actualizar una categoría", description = "Modifica una categoría existente")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Categoría actualizada"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos o categoría repetida"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
+            @ApiResponse(responseCode = "404", description = "Categoría no encontrada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<CategoriaResponse> actualizar(@PathVariable Long id,
                                                         @Valid @RequestBody CategoriaRequest solicitud) {
@@ -70,12 +78,15 @@ public class CategoriaController {
     }
 
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Eliminar una categoría",
             description = "Elimina una categoría siempre que no tenga productos asociados")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Categoría eliminada"),
             @ApiResponse(responseCode = "400", description = "La categoría tiene productos asociados"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
+            @ApiResponse(responseCode = "404", description = "Categoría no encontrada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         categoriaService.eliminar(id);
