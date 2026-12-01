@@ -18,6 +18,16 @@ spring:
 huertohogar:
   datos-iniciales:
     activos: ${HUERTOHOGAR_SEED:true}
+  jwt:
+    # Clave HMAC en Base64 (mínimo 256 bits). En producción definir JWT_SECRET.
+    secret: ${JWT_SECRET:SHVlcnRvSG9nYXItQ2xhdmUtU2VjcmV0YS1KV1QtRGVzYXJyb2xsby1GdWxsc3RhY2syLTIwMjYhIQ==}
+    # Duración del token en milisegundos (por defecto 1 hora).
+    expiracion-ms: ${JWT_EXPIRATION_MS:3600000}
+  admin:
+    # Usuario administrador que se crea al iniciar si no existe.
+    email: ${ADMIN_EMAIL:admin@huertohogar.cl}
+    password: ${ADMIN_PASSWORD:Admin123!}
+    nombre: Administrador HuertoHogar
 
 springdoc:
   swagger-ui:
