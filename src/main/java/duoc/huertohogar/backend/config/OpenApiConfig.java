@@ -13,7 +13,7 @@ public class OpenApiConfig {
         Info info = new Info()
                 .title("HuertoHogar API")
                 .version("1.0.0")
-                .description("API REST del catálogo de productos: categorías, productos y búsqueda.");
+                .description("API REST del catálogo y las órdenes de compra de HuertoHogar.");
 
         return new OpenAPI().info(info);
     }
