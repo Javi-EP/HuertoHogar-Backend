@@ -1,11 +1,13 @@
 package duoc.huertohogar.backend.controller;
 
+import duoc.huertohogar.backend.config.OpenApiConfig;
 import duoc.huertohogar.backend.dto.ProductoRequest;
 import duoc.huertohogar.backend.dto.ProductoResponse;
 import duoc.huertohogar.backend.service.ProductoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -56,22 +58,28 @@ public class ProductoController {
     }
 
     @PostMapping
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Crear un producto", description = "Registra un producto nuevo en el catálogo")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Producto creado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos o reglas de negocio violadas"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
+            @ApiResponse(responseCode = "404", description = "Categoría no encontrada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody ProductoRequest solicitud) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productoService.crear(solicitud));
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Actualizar un producto", description = "Modifica los datos de un producto existente")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Producto actualizado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos o reglas de negocio violadas"),
-            @ApiResponse(responseCode = "404", description = "Producto o categoría no encontrados")
+            @ApiResponse(responseCode = "404", description = "Producto o categoría no encontrados"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<ProductoResponse> actualizar(@PathVariable Long id,
                                                        @Valid @RequestBody ProductoRequest solicitud) {
@@ -79,11 +87,14 @@ public class ProductoController {
     }
 
     @DeleteMapping("/{id}")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
     @Operation(summary = "Desactivar un producto",
             description = "Realiza un borrado lógico: marca el producto como inactivo")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Producto desactivado"),
-            @ApiResponse(responseCode = "404", description = "Producto no encontrado")
+            @ApiResponse(responseCode = "404", description = "Producto no encontrado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido"),
+            @ApiResponse(responseCode = "403", description = "Requiere rol ADMIN")
     })
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         productoService.eliminar(id);
